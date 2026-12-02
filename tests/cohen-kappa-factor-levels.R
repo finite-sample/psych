@@ -46,3 +46,10 @@ stopifnot(
     isTRUE(all.equal(cohen.kappa(ch)$weighted.kappa,
                      cohen.kappa(ch, levels = sort(lab))$weighted.kappa))
 )
+
+
+## When one rater skipped category 2, reversing the raters must preserve the distances.
+ratings <- data.frame(a = factor(c(1,1,3,3,1,3)), b = factor(c(1,2,2,3,1,3)))
+for (pair in list(ratings, ratings[2:1])) {
+  stopifnot(isTRUE(all.equal(cohen.kappa(pair)$weighted.kappa, 0.8)))
+}
