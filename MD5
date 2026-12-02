@@ -136,7 +136,7 @@ cc14d0dcce3a51af3ef76f0a11dbbf6f *R/irt.cfa.r
 3c2b15eae84f7e8c49515174ef5a1ce7 *R/item.dichot.R
 b8c0b2d89d5c89e4b32839e8b08fb61c *R/item.sim.R
 fd2b59d29361b2207859bf27a685e678 *R/kaiser.R
-961ebb5e64d3dbfd04ece70fb75562ed *R/kappa.R
+2f2a3d63d2a7ab450b1612e6892e3271 *R/kappa.R
 83b480391c2e60a58baf7ec1ed3df258 *R/lavaan.diagram.R
 b5bc4aa2582b5a0f4b6579e417a8610f *R/lmCor.R
 c8946903e3e54166eaade7ec8455d0dd *R/logistic.R
@@ -481,6 +481,7 @@ da0d9ef4c06b417c04467f50bac972eb *man/thurstone.Rd
 6fbdf1b8e9e34f709689d7d76da3c22a *man/unidim.Rd
 a97beb62973191f13316725510371abc *man/winsor.Rd
 ccb9366f57062e9ea9346f0bff4f1782 *man/withinBetween.Rd
+b625882caea58d1cdb4ff08302c607dc *tests/cohen-kappa-factor-levels.R
 9bdd90bf72353c40bb4ce0fb15c46477 *tests/testthat/ReadMe.text
 14275f989cfa286e8916767a21082790 *tests/testthat/test_ICC.R
 87f3f586c433c64c35e9fb01c6b9f102 *tests/testthat/test_corPlot.r
