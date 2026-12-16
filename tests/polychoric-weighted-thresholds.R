@@ -34,3 +34,21 @@ stopifnot(
   "unit weights equal no weights" =
     max(abs(polychoric(x, weight = rep(1, n))$rho - polychoric(x)$rho)) < 1e-8
 )
+
+## A shifted three-category response must use its own two cut points.
+set.seed(723)
+x <- matrix(sample.int(4, 300, replace=TRUE),100,3)
+y <- matrix(sample.int(3, 200, replace=TRUE),100,2)
+w <- rep(1:2,50)
+rows <- rep(seq_along(w), w)
+z <- polychoric(x, y=y+4, weight=w)
+expected <- polychoric(x[rows,], y=y[rows,])
+cuts <- qnorm(sapply(1:2, function(k) sum(w[y[,1] <= k]) / sum(w)))
+stopifnot(isTRUE(all.equal(unname(z$tauy[1,]), cuts)),
+          isTRUE(all.equal(z$rho, expected$rho, tolerance=1e-6)))
+
+## A category appearing only on zero-weight rows must not affect the fit.
+w <- as.numeric(x[,1] != 4)
+z <- suppressWarnings(polychoric(x, weight=w))
+expected <- suppressWarnings(polychoric(x[w > 0, ]))
+stopifnot(isTRUE(all.equal(z$rho, expected$rho, tolerance=1e-6)))
