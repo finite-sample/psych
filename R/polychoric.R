@@ -112,6 +112,14 @@ polyF <- function(rho,rc,cc,tab) {  #doesn't blow up in the case of 0 cell entri
        -sum(tab * lP,na.rm=TRUE)  }  #the  criterion to be minimized
        
        
+#the weighted analogue of tabulate(x, nbins): the sum of the weights of the cases in each category
+"wtd.tabulate" <- function(x,weight,nbins) {
+ok <- !is.na(x) & !is.na(weight)
+freq <- numeric(nbins)
+s <- tapply(weight[ok],factor(x[ok],levels=1:nbins),sum)
+freq[!is.na(s)] <- s[!is.na(s)]
+freq}
+
 "wtd.table" <- function(x,y,weight) {
 tab <- tapply(weight,list(x,y),sum,na.rm=TRUE,simplify=TRUE) #taken from questionr:wtd.table
 tab[is.na(tab)] <- 0
@@ -126,7 +134,8 @@ return(tab)
  "polyc" <-     #uses the tableFast function instead of tableF
 function(x,y=NULL,taux,tauy,global=TRUE,weight=NULL,correct=correct,gminx,gmaxx,gminy,gmaxy) {
   if(is.null(weight )) {tab <- tableFast(x,y,gminx,gmaxx,gminy,gmaxy)
-   }   else {tab <- wtd.table(x,y,weight)}  #need to specify minx and maxx somehow
+   }   else {tab <- wtd.table(factor(x, levels=gminx:gmaxx),
+                              factor(y, levels=gminy:gmaxy), weight)}
    fixed <- 0 
   tot <- sum(tab)
   if(tot ==0) {result <- list(rho=NA,objective=NA,fixed=1)
@@ -264,6 +273,18 @@ nsub <- dim(x)[1]
 if((prod(dim(x)) == 4) | is.table(x))  {result <- polytab(x,correct=correct)
                      print("You seem to have a table, I will return just one correlation.") } else {  #the main function
 x <- as.matrix(x)
+if(!is.null(weight)) {
+   if(any(weight < 0 | is.infinite(weight), na.rm = TRUE)) stop("weights must be finite and nonnegative")
+   keep <- !is.na(weight) & weight > 0
+   if(!any(keep)) stop("at least one positive weight is required")
+   # Zero-frequency rows cannot determine an item's range or its variance.
+   if(!all(keep)) {
+     x <- x[keep, , drop=FALSE]
+     if(!is.null(y)) y <- y[keep, , drop=FALSE]
+     weight <- weight[keep]
+   }
+   nsub <- nrow(x)
+}
 if(!is.numeric(x)) {x <- matrix(as.numeric(x),ncol=nvar)
     message("Converted non-numeric input to numeric")}
     
@@ -294,7 +315,8 @@ if (min(xmax) != max(xmax)) {global <- FALSE
  xmax <- max(xmax)  #don't test for globality xmax
  gmaxx <- gmaxy <- xmax #check for different maxima
 
-xfreq <- apply(x,2,tabulate,nbins=nvalues)
+#with weights, the global thresholds must come from the weighted marginals, as the weighted tables do
+if(is.null(weight)) {xfreq <- apply(x,2,tabulate,nbins=nvalues)} else {xfreq <- apply(x,2,wtd.tabulate,weight=weight,nbins=nvalues)}
 n.obs <- colSums(xfreq)
 xfreq <- t(t(xfreq)/n.obs)
 #the next 3 lines get around a problem with precision of cumsum
@@ -333,18 +355,16 @@ mat <- matpLower(x,nvar,gminx,gmaxx,gminy,gmaxy)  #the local copy has the extra 
    ymax <- max(ymax,na.rm=TRUE)
    gminy <- 1
    gmaxy <- ymax 
-   nvaluesy <- ymax - ymin +1
-   yfreq <- apply(y,2,tabulate,nbins=nvaluesy)
+   nvaluesy <- ymax  # y has already been recoded to start at one
+   if(is.null(weight)) {yfreq <- apply(y,2,tabulate,nbins=nvaluesy)} else {yfreq <- apply(y,2,wtd.tabulate,weight=weight,nbins=nvaluesy)}
  	n.obs.y <- colSums(yfreq)
 	yfreq <- t(t(yfreq)/n.obs.y)
 	
-	pre.tauy <- apply(yfreq,2,cumsum)[1:(nvalues-1),]    #added 5/12/24 to cope with precision problem
+	pre.tauy <- apply(yfreq,2,cumsum)[seq_len(nvaluesy - 1), , drop=FALSE]
 	pre.tauy[pre.tauy > 1] <- 1
 	tauy <- qnorm(pre.tauy)
 	
-	#tauy <- qnorm(apply(yfreq,2,cumsum))[1:(nvalues-1),]
-	if(!is.matrix(tauy)) tauy <- matrix(tauy,ncol=nvar.y) 
-	rownames(tauy) <- 1:(nvalues-1)
+	rownames(tauy) <- seq_len(nvaluesy - 1)
 	colnames(tauy) <- colnames(y)
 	
    mat <- matpxy(x,y,nvar,nvar.y,gminx,gmaxx,gminy,gmaxy,tauy)
